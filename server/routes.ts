@@ -5,6 +5,7 @@ import { config, capabilities } from './config';
 import { getSettings, patchSettings, tx, MICROS } from './db';
 import * as A from './auth';
 import * as L from './ledger';
+import { sendPaypalPayout } from './paypal';
 import type { UserRow, TaskRow, SubmissionRow, WithdrawalRow, LedgerRow } from './types';
 
 export class HttpError extends Error {
@@ -1257,13 +1258,46 @@ routes.push({
   method: 'POST',
   pattern: '/api/admin/withdrawals/:id/review',
   auth: 'admin',
-  handler: (ctx) => {
+  handler: async (ctx) => {
     const id = Number(ctx.params.id);
     const action = str(ctx.body?.action, 12);
     const note = str(ctx.body?.note, 300);
-    const payoutRef = str(ctx.body?.payoutRef, 120);
+    let payoutRef = str(ctx.body?.payoutRef, 120);
+    const executeLive = bool(ctx.body?.executeLive);
     if (!['approve', 'reject', 'paid'].includes(action)) throw new HttpError(400, 'invalid_action', 'Invalid action.');
     const caps = capabilities();
+    let livePayout: { batchId: string; status: string } | null = null;
+
+    if (action === 'paid') {
+      const pre = ctx.db.prepare('SELECT * FROM withdrawals WHERE id = ?').get(id) as WithdrawalRow | undefined;
+      if (!pre) throw new HttpError(404, 'not_found', 'Withdrawal not found.');
+      if (pre.status !== 'approved') throw new HttpError(409, 'invalid_state', 'Request must be approved first.');
+      if (!caps.paymentIntegration) {
+        throw new HttpError(
+          409,
+          'payment_integration_required',
+          'No payment integration is configured. Configure PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET (or PAYMENT_PROVIDER) before recording payouts.',
+        );
+      }
+      if (executeLive) {
+        if (!caps.paypalConfigured || pre.method !== 'paypal') {
+          throw new HttpError(409, 'live_payout_unavailable', 'Live payout execution is only available for PayPal requests with PayPal credentials configured.');
+        }
+        try {
+          livePayout = await sendPaypalPayout({
+            email: pre.destination,
+            amountMicros: Number(pre.amount),
+            note: `NOVEX EARN withdrawal #${id}`,
+            requestId: `NXWD${id}${Date.now().toString(36).toUpperCase()}`,
+          });
+        } catch (err) {
+          throw new HttpError(502, 'paypal_payout_failed', err instanceof Error ? err.message : 'PayPal payout failed.');
+        }
+        if (!livePayout.batchId) throw new HttpError(502, 'paypal_payout_failed', 'PayPal did not return a payout batch id.');
+        payoutRef = livePayout.batchId;
+      }
+      if (payoutRef.length < 4) throw new HttpError(400, 'payout_ref_required', 'A payout reference is required.');
+    }
 
     tx(ctx.db, () => {
       const w = ctx.db.prepare('SELECT * FROM withdrawals WHERE id = ?').get(id) as WithdrawalRow | undefined;
@@ -1313,10 +1347,10 @@ routes.push({
         throw new HttpError(
           409,
           'payment_integration_required',
-          'No payment integration is configured. Configure PAYMENT_PROVIDER (or PayPal credentials) before recording payouts.',
+          'No payment integration is configured. Configure PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET (or PAYMENT_PROVIDER) before recording payouts.',
         );
       }
-      if (payoutRef.length < 4) throw new HttpError(400, 'payout_ref_required', 'A payout reference is required.');
+      if (payoutRef.length < 4 || payoutRef === '________') throw new HttpError(400, 'payout_ref_required', 'A payout reference is required.');
       ctx.db
         .prepare("UPDATE withdrawals SET status = 'paid', payout_ref = ?, note = ?, updated_at = ?, reviewed_by = ? WHERE id = ?")
         .run(payoutRef, note || w.note, now, ctx.adminUserId, id);
@@ -1341,7 +1375,7 @@ routes.push({
     });
 
     const row = ctx.db.prepare('SELECT * FROM withdrawals WHERE id = ?').get(id) as unknown as WithdrawalRow;
-    json(ctx.res, 200, { request: withdrawalPublic(row) });
+    json(ctx.res, 200, { request: withdrawalPublic(row), livePayout });
   },
 });
 
