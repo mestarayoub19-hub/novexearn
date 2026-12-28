@@ -554,7 +554,7 @@ export default function Admin() {
 
   /* ----------------------- derived ----------------------- */
   const visibleTasks = useMemo(() => (tasks || []).filter((x) => (showArchived ? true : x.active)), [tasks, showArchived]);
-  const connectedAds = Boolean(settingsResp?.capabilities.adsConnected);
+  const connectedAds = Boolean(settingsResp?.capabilities.adsProviderConnected);
   const postbackUrl = settingsResp?.env.adsPostbackUrl || `${window.location.origin}/api/ads/postback`;
 
   /* ----------------------- render: login ----------------------- */
@@ -566,7 +566,7 @@ export default function Admin() {
         <div className="pointer-events-none absolute -top-24 start-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-[#8b5cf6]/25 blur-3xl" />
         <Card glow className="relative animate-slide-up p-6">
           <div className="mb-5 flex flex-col items-center gap-3 text-center">
-            <Logo size="lg" />
+            <Logo />
             <h1 className="text-xl font-extrabold text-white">{t('admin.loginTitle')}</h1>
             <p className="text-sm leading-relaxed text-[#b9b6d6]">{t('admin.loginBody')}</p>
           </div>
@@ -617,7 +617,7 @@ export default function Admin() {
       <div className="relative mx-auto w-full max-w-3xl px-4">
         <header className="flex items-center justify-between gap-3 pb-4 pt-6">
           <div className="flex items-center gap-3">
-            <Logo size="sm" />
+            <Logo compact />
             <div>
               <h1 className="text-lg font-extrabold text-white">{t('admin.title')}</h1>
               <p className="text-xs text-[#8f8caf]">{t('admin.subtitle')}</p>

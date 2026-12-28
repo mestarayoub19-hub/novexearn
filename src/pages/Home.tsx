@@ -87,7 +87,7 @@ export default function Home() {
     try {
       const res = await api<{ credited: number; streak?: number; nextResetAt?: string }>('/api/checkin', { method: 'POST', body: {} });
       haptic('success');
-      toast('success', t('home.checkinSuccess', { amount: money(res.credited), streak: res.streak ?? me.streak + 1 }));
+      toast('success', t('home.checkinSuccess', { amount: money(res.credited), streak: res.streak ?? (me?.streak ?? 0) + 1 }));
       await refreshMe(true);
     } catch (e) {
       haptic('error');

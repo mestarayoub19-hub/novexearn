@@ -9,8 +9,8 @@ export function cx(...parts: Array<string | false | null | undefined>) {
 /* ------------------------------- Button ------------------------------- */
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'neon' | 'ghost' | 'danger' | 'success';
-  size?: 'md' | 'sm';
+  variant?: 'primary' | 'neon' | 'ghost' | 'soft' | 'danger' | 'success';
+  size?: 'lg' | 'md' | 'sm';
   loading?: boolean;
   icon?: ReactNode;
   full?: boolean;
@@ -20,6 +20,7 @@ const BTN_VARIANT: Record<string, string> = {
   primary: 'btn-primary',
   neon: 'btn-neon',
   ghost: 'btn-ghost',
+  soft: 'btn-ghost border border-electric-500/25',
   danger: 'btn-danger',
   success: 'btn-success',
 };
@@ -28,7 +29,14 @@ export function Button({ variant = 'primary', size = 'md', loading, icon, full, 
   return (
     <button
       type="button"
-      className={cx('btn', BTN_VARIANT[variant], size === 'sm' && 'btn-sm', full && 'w-full', className)}
+      className={cx(
+        'btn',
+        BTN_VARIANT[variant],
+        size === 'sm' && 'btn-sm',
+        size === 'lg' && 'min-h-[52px] text-base',
+        full && 'w-full',
+        className,
+      )}
       disabled={Boolean(disabled) || Boolean(loading)}
       {...rest}
     >
@@ -40,9 +48,19 @@ export function Button({ variant = 'primary', size = 'md', loading, icon, full, 
 
 /* -------------------------------- Card -------------------------------- */
 
-export function Card({ children, className, onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
+export function Card({
+  children,
+  className,
+  onClick,
+  glow,
+}: {
+  children: ReactNode;
+  className?: string;
+  onClick?: () => void;
+  glow?: boolean;
+}) {
   return (
-    <div className={cx('card p-4', className)} onClick={onClick}>
+    <div className={cx('card p-4', glow && 'glow-ring', className)} onClick={onClick}>
       {children}
     </div>
   );
@@ -57,6 +75,11 @@ const BADGE_TONE: Record<string, string> = {
   red: 'chip-red',
   amber: 'chip-amber',
   gray: 'chip-gray',
+  violet: 'chip-purple',
+  sky: 'chip-cyan',
+  slate: 'chip-gray',
+  rose: 'chip-red',
+  emerald: 'chip-green',
 };
 
 export function Badge({
