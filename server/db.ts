@@ -179,7 +179,7 @@ export function migrate(db: DatabaseSync) {
 
 export function seed(db: DatabaseSync) {
   const now = new Date().toISOString();
-  const defaults: Record<string, unknown> = DEFAULT_SETTINGS;
+  const defaults = DEFAULT_SETTINGS as unknown as Record<string, unknown>;
   for (const [key, value] of Object.entries(defaults)) {
     const existing = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
     if (!existing) {

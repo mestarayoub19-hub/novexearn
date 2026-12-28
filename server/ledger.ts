@@ -145,5 +145,5 @@ export function maybeCreditReferral(db: DatabaseSync, referredUser: UserRow) {
 }
 
 export function recentLedger(db: DatabaseSync, userId: number, limit = 8): LedgerRow[] {
-  return db.prepare('SELECT * FROM ledger WHERE user_id = ? ORDER BY id DESC LIMIT ?').all(userId, limit) as LedgerRow[];
+  return db.prepare('SELECT * FROM ledger WHERE user_id = ? ORDER BY id DESC LIMIT ?').all(userId, limit) as unknown as LedgerRow[];
 }

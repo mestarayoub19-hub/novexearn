@@ -721,7 +721,7 @@ routes.push({
          FROM submissions s JOIN tasks t ON t.id = s.task_id
          WHERE s.user_id = ? ORDER BY s.id DESC LIMIT 100`,
       )
-      .all(ctx.user!.id) as Array<SubmissionRow & { title_ar: string; title_en: string; task_type: string; task_reward: number }>;
+      .all(ctx.user!.id) as unknown as Array<SubmissionRow & { title_ar: string; title_en: string; task_type: string; task_reward: number }>;
     json(ctx.res, 200, {
       submissions: rows.map((r) => ({
         ...submissionPublic(r),
@@ -1165,7 +1165,7 @@ routes.push({
          WHERE (? = 'all' OR s.status = ?)
          ORDER BY CASE WHEN ? = 'pending' THEN s.id END ASC, s.id DESC LIMIT 200`,
       )
-      .all(filter, filter, filter) as Array<SubmissionRow & { username: string | null; first_name: string | null; user_status: string; title_ar: string; title_en: string; reward: number; task_type: string; user_flags: number }>;
+      .all(filter, filter, filter) as unknown as Array<SubmissionRow & { username: string | null; first_name: string | null; user_status: string; title_ar: string; title_en: string; reward: number; task_type: string; user_flags: number }>;
     json(ctx.res, 200, {
       submissions: rows.map((r) => ({
         ...submissionPublic(r),
@@ -1202,7 +1202,7 @@ routes.push({
           .run(note, now, ctx.adminUserId, id);
         return { credited: 0, referralCredited: 0 };
       }
-      const task = ctx.db.prepare('SELECT * FROM tasks WHERE id = ?').get(sub.task_id) as TaskRow;
+      const task = ctx.db.prepare('SELECT * FROM tasks WHERE id = ?').get(sub.task_id) as unknown as TaskRow;
       ctx.db
         .prepare("UPDATE submissions SET status = 'approved', review_note = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?")
         .run(note || null, now, ctx.adminUserId, id);
@@ -1242,7 +1242,7 @@ routes.push({
          WHERE (? = 'all' OR w.status = ?)
          ORDER BY w.id DESC LIMIT 200`,
       )
-      .all(filter, filter) as Array<WithdrawalRow & { username: string | null; first_name: string | null; user_status: string }>;
+      .all(filter, filter) as unknown as Array<WithdrawalRow & { username: string | null; first_name: string | null; user_status: string }>;
     json(ctx.res, 200, {
       withdrawals: rows.map((r) => ({
         ...withdrawalPublic(r),
@@ -1394,7 +1394,7 @@ routes.push({
         adProviderUrlConfigured: Boolean(config.adProvider.url),
         adProviderSecretConfigured: Boolean(config.adProvider.postbackSecret),
         telegramBotTokenConfigured: Boolean(config.telegramBotToken),
-        paymentProvider: caps.paymentProvider,
+        paymentProvider: capabilities().paymentProvider,
         adminPasswordConfigured: Boolean(config.adminPassword),
       },
     });
